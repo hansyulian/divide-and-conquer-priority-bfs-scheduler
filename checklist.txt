@@ -1,8 +1,8 @@
 done:
 - heap priority queue
+- skill, person, and session models
 
 required:
-- skill, person, and session models
 - multi dimension group splitter
 - powered intensity range calculator for ideality index
 - DnC per group base to be thrown into Priority BFS
