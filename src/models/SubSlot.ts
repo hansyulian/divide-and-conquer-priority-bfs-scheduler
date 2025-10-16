@@ -1,4 +1,4 @@
-export class Skill {
+export class SubSlot {
   public label: string;
   public index: number;
 
