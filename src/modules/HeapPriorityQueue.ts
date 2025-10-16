@@ -4,7 +4,7 @@ import { getHeapParentIndex } from "~/utils/getHeapParentIndex";
 export type HeapPriorityQueueComparator<T> = (a: T, b: T) => boolean; // if true, means b is higher than a;
 
 export class HeapPriorityQueue<DataType> {
-  private heap: DataType[] = [];
+  private _heap: DataType[] = [];
   private comparator: HeapPriorityQueueComparator<DataType>;
   private _counter: number;
 
@@ -14,40 +14,40 @@ export class HeapPriorityQueue<DataType> {
   }
 
   public add(element: DataType): void {
-    this.heap.push(element);
-    let checkIndex = this.heap.length - 1;
-    while (checkIndex > 0 && this.comparator(this.heap[getHeapParentIndex(checkIndex)], element)) {
+    this._heap.push(element);
+    let checkIndex = this._heap.length - 1;
+    while (checkIndex > 0 && this.comparator(this._heap[getHeapParentIndex(checkIndex)], element)) {
       const heapParentIndex = getHeapParentIndex(checkIndex); // just to save some calculation power
-      this.heap[checkIndex] = this.heap[heapParentIndex];
-      this.heap[heapParentIndex] = element;
+      this._heap[checkIndex] = this._heap[heapParentIndex];
+      this._heap[heapParentIndex] = element;
       checkIndex = heapParentIndex;
     }
     this._counter += 1;
   }
 
   public pop(): DataType | undefined {
-    if (this.heap.length === 0) {
+    if (this._heap.length === 0) {
       return;
     }
-    if (this.heap.length === 1) {
-      return this.heap.pop();
+    if (this._heap.length === 1) {
+      return this._heap.pop();
     }
-    const result = this.heap[0];
-    this.heap[0] = this.heap[this.heap.length - 1];
-    this.heap.pop();
+    const result = this._heap[0];
+    this._heap[0] = this._heap[this._heap.length - 1];
+    this._heap.pop();
     let currentIndex = 0;
-    while (currentIndex < (this.heap.length - 1) / 2) {
+    while (currentIndex < (this._heap.length - 1) / 2) {
       const leftChildIndex = 2 * currentIndex + 1;
       const rightChildIndex = 2 * currentIndex + 2;
       let nextIndex = leftChildIndex;
 
-      if (rightChildIndex < this.heap.length && this.comparator(this.heap[leftChildIndex], this.heap[rightChildIndex])) {
+      if (rightChildIndex < this._heap.length && this.comparator(this._heap[leftChildIndex], this._heap[rightChildIndex])) {
         nextIndex = rightChildIndex;
       }
-      if (this.comparator(this.heap[currentIndex], this.heap[nextIndex],)) {
-        const temp = this.heap[currentIndex];
-        this.heap[currentIndex] = this.heap[nextIndex];
-        this.heap[nextIndex] = temp;
+      if (this.comparator(this._heap[currentIndex], this._heap[nextIndex],)) {
+        const temp = this._heap[currentIndex];
+        this._heap[currentIndex] = this._heap[nextIndex];
+        this._heap[nextIndex] = temp;
         currentIndex = nextIndex;
       } else {
         break;
@@ -58,15 +58,19 @@ export class HeapPriorityQueue<DataType> {
   }
 
   public peek(): DataType | undefined {
-    return this.heap[0];
+    return this._heap[0];
   }
 
   public get size(): number {
-    return this.heap.length;
+    return this._heap.length;
   }
 
   public get counter(): number {
     return this._counter;
+  }
+
+  public get heap(): DataType[] {
+    return this._heap;
   }
 
 }
