@@ -26,7 +26,7 @@ export class PriorityBFS {
   private _resourceToSubSlotIndex: number[][]; // people's skill list
   private _idealityIndexRange: PriorityBFSIdealityIndexRange;
   private _subSlotWidth: number;
-  private _existingSolution: PriorityBFSQueueItem[];
+  private _solutions: PriorityBFSQueueItem[];
   private _slotToSubSlotToResourceIndex: number[][][];
   private _subSlotToResourceMap: { [key: number]: number[] };
   private _normalizedSlotToSubSlotIndex: number[][] // in case there is no way to get 2 resource at that time, because only 1 aviable
@@ -37,7 +37,7 @@ export class PriorityBFS {
     this._slotToSubSlotIndex = slotToSubSlotIndex;
     this._resourceToSubSlotIndex = resourceToSubSlotIndex;
     this._subSlotWidth = this._slotToSubSlotIndex[0].length;
-    this._existingSolution = [];
+    this._solutions = [];
     this._subSlotToResourceMap = {};
     for (let i = 0; i < resourceToSubSlotIndex.length; i++) {
       const resourceSubSlots = resourceToSubSlotIndex[i];
@@ -56,7 +56,6 @@ export class PriorityBFS {
         }
       }
     }
-    const totalSlots = slotToResourceIndex.length;
     this._normalizedSlotToSubSlotIndex = [];
     for (let i = 0; i < this._slotToSubSlotIndex.length; i++) {
       this._normalizedSlotToSubSlotIndex[i] = []
@@ -64,10 +63,16 @@ export class PriorityBFS {
         this._normalizedSlotToSubSlotIndex[i][j] = Math.min(this._slotToSubSlotIndex[i][j], this._slotToSubSlotToResourceIndex[i][j].length);
       }
     }
+
+    this._idealityIndexRange = {
+      min: 0,
+      max: 0,
+    };
+    // 1st way, it fail 2 dimension ideality, comment out first
     // 1st dimension: each subslot
     // 2nd dimension: the requirement number, 1,2 etc, 2 = how many week exist that require 2 resource for that subslot aka how many weeks need 2 guitarist 
     const subSlotHeatmap: number[][] = [];
-    for (let i = 0; i < totalSlots; i++) {
+    for (let i = 0; i < this._subSlotWidth; i++) {
       subSlotHeatmap[i] = [];
     }
     for (const slotToSubSlot of this._normalizedSlotToSubSlotIndex) {   // each week, how many instrument(subslot) needed
@@ -80,17 +85,20 @@ export class PriorityBFS {
         }
       }
     }
-    this._idealityIndexRange = {
-      min: 0,
-      max: 0,
-    };
+    const flattenedSubSlotHeatmap: number[] = [];
     for (let i = 0; i < subSlotHeatmap.length; i++) {
       for (let j = 0; j < subSlotHeatmap[i].length; j++) {
-        const idealityIndexRange = getIdealityIndexRange(this._resourceToSubSlotIndex.length, subSlotHeatmap[i][j]);
-        this._idealityIndexRange.min += idealityIndexRange.min;
-        this._idealityIndexRange.max += idealityIndexRange.max;
+        const value = subSlotHeatmap[i][j];
+        this._idealityIndexRange.max += value * value;
+        flattenedSubSlotHeatmap[j] = flattenedSubSlotHeatmap[j] || 0;
+        flattenedSubSlotHeatmap[j] += value;
       }
     }
+    for (let i = 0; i < flattenedSubSlotHeatmap.length; i++) {
+      const { min } = getIdealityIndexRange(this._resourceToSubSlotIndex.length, flattenedSubSlotHeatmap[i]);
+      this._idealityIndexRange.min += min;
+    }
+
     this._heapPriorityQueue = new HeapPriorityQueue<PriorityBFSQueueItem>((a, b) => PriorityBFS.comparator(a, b, this._idealityIndexRange, this._subSlotWidth));
     this._heapPriorityQueue.add({
       slotsSubSlotsResourceIndex: [],
@@ -102,8 +110,8 @@ export class PriorityBFS {
     })
   }
 
-  public get exitingSolutions() {
-    return this._existingSolution;
+  public get solutions() {
+    return this._solutions;
   }
 
   public getNextSolution() {
@@ -113,7 +121,7 @@ export class PriorityBFS {
       const { slotIndex, subSlotIndex, idealityIndex, resourceUsageCount, resourceUsedBySlot, slotsSubSlotsResourceIndex } = current;
       if (slotIndex >= this._slotToResourceIndex.length) {
         found = true;
-        this._existingSolution.push(current);
+        this._solutions.push(current);
         return current;
       }
       // generating next steps of the BFS
@@ -136,7 +144,7 @@ export class PriorityBFS {
         const goToNextSlot = goToNextSubSlot && subSlotIndex === this._subSlotWidth - 1;
         const nextSlotIndex = goToNextSlot ? slotIndex + 1 : slotIndex;
         const nextSubSlotIndex = goToNextSlot ? 0 : (goToNextSubSlot ? subSlotIndex + 1 : subSlotIndex);
-        if (goToNextSlot) {
+        if (goToNextSlot && nextSlotIndex !== this._slotToResourceIndex.length) {
           nextResourceUsedBySlot[nextSlotIndex] = [];
         }
 

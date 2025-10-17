@@ -56,7 +56,7 @@ describe("PriorityBFS", () => {
 
       // --- 4. IdealityIndexRange ---
       // Compute manually (you can cross-check with real getIdealityIndexRange)
-      const manualRange = { min: 4, max: 8 };
+      const manualRange = { min: 6, max: 8 };
       expect(bfs.idealityIndexRange).toEqual(manualRange);
 
       // --- 5. Subslot width ---
@@ -71,7 +71,7 @@ describe("PriorityBFS", () => {
         slotIndex: 0,
         subSlotIndex: 0,
         resourceUsageCount: [],
-        resourceUsedBySlot: [],
+        resourceUsedBySlot: [[]],
       });
     });
 
@@ -199,7 +199,6 @@ describe("PriorityBFS", () => {
         "resourceUsedBySlot": [
           [true, true, true, true],
           [undefined, undefined, undefined, undefined, true, true, true, true],
-          []
         ]
       };
       expect(result).toEqual(expected);
@@ -221,13 +220,116 @@ describe("PriorityBFS", () => {
           // Slot 0: People 0, 1, 2, 7 used. People 3, 4, 5, 6 available (undefined/false)
           [true, true, true, undefined, undefined, undefined, undefined, true],
           // Slot 1: People 3, 4, 5, 6 used. People 0, 1, 2, 7 available (undefined/false)
-          [undefined, undefined, undefined, true, true, true, true],
-          []
+          [undefined, undefined, undefined, true, true, true, true]
         ]
       };
 
       expect(result2).toEqual(expected2);
     });
+    it("test case 2: 2 people, 4 week, 1 instruments", () => {
+      // people to instrument skill
+      const resourceToSubSlotIndex = [
+        [0], [0],
+      ];
+      // in that week, who are available
+      const slotToResourceIndex = [
+        [0, 1],
+        [0, 1],
+        [0, 1],
+        [0, 1],
+      ];
+      // in that week, how many instrument required
+      const slotToSubSlotIndex = [
+        [1],
+        [1],
+        [1],
+        [1],
+      ];
+
+      const priorityBfs = new PriorityBFS(
+        resourceToSubSlotIndex,
+        slotToResourceIndex,
+        slotToSubSlotIndex
+      );
+
+      // --- First Solution (already established) ---
+      const result = priorityBfs.getNextSolution();
+      const expected = {
+        "slotsSubSlotsResourceIndex": [
+          [[0]],
+          [[0]],
+          [[1]],
+          [[1]],
+        ],
+        "idealityIndex": 8,
+        "slotIndex": 4,
+        "subSlotIndex": 0,
+        "resourceUsageCount": [2, 2],
+        // Correcting from 'null' to 'undefined' based on your latest information
+        "resourceUsedBySlot": [
+          [true],
+          [true],
+          [undefined, true],
+          [undefined, true],
+        ]
+      };
+      expect(result).toEqual(expected);
+
+    });
+    it("test case 3: 4 people, 4 week, 2 instruments, intersecting", () => {
+      // people to instrument skill
+      const resourceToSubSlotIndex = [
+        [0, 1],
+        [0],
+        [1],
+        [0, 1]
+      ];
+      // in that week, who are available
+      const slotToResourceIndex = [
+        [0, 1, 2, 3],
+        [0, 1, 2, 3],
+        [0, 1, 2, 3],
+        [0, 1, 2, 3],
+      ];
+      // in that week, how many instrument required
+      const slotToSubSlotIndex = [
+        [1, 1],
+        [1, 1],
+        [1, 1],
+        [1, 1],
+      ];
+
+      const priorityBfs = new PriorityBFS(
+        resourceToSubSlotIndex,
+        slotToResourceIndex,
+        slotToSubSlotIndex
+      );
+
+      // --- First Solution (already established) ---
+      const result = priorityBfs.getNextSolution();
+      const expected = {
+        "slotsSubSlotsResourceIndex": [
+          [[0], [2]],
+          [[0], [2]],
+          [[1], [3]],
+          [[1], [3]],
+        ],
+        "idealityIndex": 16,
+        "slotIndex": 4,
+        "subSlotIndex": 0,
+        "resourceUsageCount": [2, 2, 2, 2],
+        // Correcting from 'null' to 'undefined' based on your latest information
+        "resourceUsedBySlot": [
+          [true, undefined, true],
+          [true, undefined, true],
+          [undefined, true, undefined, true],
+          [undefined, true, undefined, true],
+        ]
+      };
+      expect(result).toEqual(expected);
+
+    });
+
 
   })
 })
