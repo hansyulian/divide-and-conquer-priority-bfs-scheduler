@@ -32,7 +32,7 @@ export class PriorityBFS {
   private _normalizedSlotToSubSlotIndex: number[][] // in case there is no way to get 2 resource at that time, because only 1 aviable
 
   constructor(resourceToSubSlotIndex: number[][], slotToResourceIndex: number[][], slotToSubSlotIndex: number[][]) {
-    this._heapPriorityQueue = new HeapPriorityQueue<PriorityBFSQueueItem>(this.comparator);
+
     this._slotToResourceIndex = slotToResourceIndex;
     this._slotToSubSlotIndex = slotToSubSlotIndex;
     this._resourceToSubSlotIndex = resourceToSubSlotIndex;
@@ -64,14 +64,17 @@ export class PriorityBFS {
         this._normalizedSlotToSubSlotIndex[i][j] = Math.min(this._slotToSubSlotIndex[i][j], this._slotToSubSlotToResourceIndex[i][j].length);
       }
     }
+    // 1st dimension: each subslot
+    // 2nd dimension: the requirement number, 1,2 etc, 2 = how many week exist that require 2 resource for that subslot aka how many weeks need 2 guitarist 
     const subSlotHeatmap: number[][] = [];
     for (let i = 0; i < totalSlots; i++) {
       subSlotHeatmap[i] = [];
     }
-    for (const slotToSubSlot of this._normalizedSlotToSubSlotIndex) {   // each week
-      for (let i = 0; i < slotToSubSlot.length; i++) {   // each slot's resource requirement counter
+    for (const slotToSubSlot of this._normalizedSlotToSubSlotIndex) {   // each week, how many instrument(subslot) needed
+      for (let i = 0; i < slotToSubSlot.length; i++) {   // looping for each subslot in the week
         const subSlotRequirementValue = slotToSubSlot[i];
-        for (let j = 0; j < subSlotRequirementValue; j++) {
+        subSlotHeatmap[i] = subSlotHeatmap[i] || [];
+        for (let j = 0; j < subSlotRequirementValue; j++) {  // put each value in heatmap // the index = value -1 // aka need 1, put in index 0, need 2 put in index 1
           subSlotHeatmap[i][j] = subSlotHeatmap[i][j] || 0;
           subSlotHeatmap[i][j] += 1;
         }
@@ -88,13 +91,14 @@ export class PriorityBFS {
         this._idealityIndexRange.max += idealityIndexRange.max;
       }
     }
+    this._heapPriorityQueue = new HeapPriorityQueue<PriorityBFSQueueItem>((a, b) => PriorityBFS.comparator(a, b, this._idealityIndexRange, this._subSlotWidth));
     this._heapPriorityQueue.add({
       slotsSubSlotsResourceIndex: [],
       idealityIndex: 0,
       slotIndex: 0,
       subSlotIndex: 0,
       resourceUsageCount: [],
-      resourceUsedBySlot: [],
+      resourceUsedBySlot: [[]],
     })
   }
 
@@ -106,12 +110,12 @@ export class PriorityBFS {
     let current = this._heapPriorityQueue.pop();
     let found = false;
     while (!found && current) {
-      if (current.slotIndex >= this._slotToResourceIndex.length) {
+      const { slotIndex, subSlotIndex, idealityIndex, resourceUsageCount, resourceUsedBySlot, slotsSubSlotsResourceIndex } = current;
+      if (slotIndex >= this._slotToResourceIndex.length) {
         found = true;
         this._existingSolution.push(current);
         return current;
       }
-      const { slotIndex, subSlotIndex, idealityIndex, resourceUsageCount, resourceUsedBySlot, slotsSubSlotsResourceIndex } = current;
       // generating next steps of the BFS
       for (const resource of this._slotToSubSlotToResourceIndex[slotIndex][subSlotIndex]) {
         if (resourceUsedBySlot[slotIndex][resource]) {
@@ -125,12 +129,16 @@ export class PriorityBFS {
         const nextResourceUsageCountValue = nextResourceUsageCount[resource]
         const nextIdealityIndex = idealityIndex - (nextResourceUsageCountValue - 1) * (nextResourceUsageCountValue - 1) + nextResourceUsageCountValue * nextResourceUsageCountValue;
         const nextSlotsSubSlotsResourceIndex = structuredClone(slotsSubSlotsResourceIndex);
+        nextSlotsSubSlotsResourceIndex[slotIndex] = nextSlotsSubSlotsResourceIndex[slotIndex] || [];
         nextSlotsSubSlotsResourceIndex[slotIndex][subSlotIndex] = nextSlotsSubSlotsResourceIndex[slotIndex][subSlotIndex] || [];
         nextSlotsSubSlotsResourceIndex[slotIndex][subSlotIndex].push(resource);
         const goToNextSubSlot = nextSlotsSubSlotsResourceIndex[slotIndex][subSlotIndex].length === this._normalizedSlotToSubSlotIndex[slotIndex][subSlotIndex];
         const goToNextSlot = goToNextSubSlot && subSlotIndex === this._subSlotWidth - 1;
         const nextSlotIndex = goToNextSlot ? slotIndex + 1 : slotIndex;
-        const nextSubSlotIndex = goToNextSubSlot ? subSlotIndex + 1 : subSlotIndex;
+        const nextSubSlotIndex = goToNextSlot ? 0 : (goToNextSubSlot ? subSlotIndex + 1 : subSlotIndex);
+        if (goToNextSlot) {
+          nextResourceUsedBySlot[nextSlotIndex] = [];
+        }
 
         this._heapPriorityQueue.add({
           slotsSubSlotsResourceIndex: nextSlotsSubSlotsResourceIndex,
@@ -144,10 +152,6 @@ export class PriorityBFS {
       current = this._heapPriorityQueue.pop();
     }
     return;
-  }
-
-  public comparator(a: PriorityBFSQueueItem, b: PriorityBFSQueueItem) {
-    return PriorityBFS.comparator(a, b, this._idealityIndexRange, this._subSlotWidth);
   }
 
   public static comparator(a: PriorityBFSQueueItem, b: PriorityBFSQueueItem, idealityIndexRange: PriorityBFSIdealityIndexRange, subSlotWidth: number) {
