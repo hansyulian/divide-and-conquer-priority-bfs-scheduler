@@ -5,11 +5,7 @@ export function getIdealityIndexRange(repeatableUniqueElementCount: number, uniq
   const div = Math.floor(uniqueSlotsCount / repeatableUniqueElementCount)
   const modulo = uniqueSlotsCount % repeatableUniqueElementCount
   const max = uniqueSlotsCount * uniqueSlotsCount;
-  const moreRepeatingElementCount = modulo;
-  const moreRepeatingElementIntensity = div + 1;
-  const lessRepeatingElementCount = uniqueSlotsCount - modulo;
-  const lessRepeatingElementIntensity = div;
-  const min = moreRepeatingElementCount * moreRepeatingElementIntensity * moreRepeatingElementIntensity + lessRepeatingElementCount * lessRepeatingElementIntensity * lessRepeatingElementIntensity;
+  const min = (repeatableUniqueElementCount - modulo) * div * div + modulo * (div + 1) * (div + 1);
 
   return {
     min: Math.max(uniqueSlotsCount, min),
