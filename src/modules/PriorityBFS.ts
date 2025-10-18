@@ -1,9 +1,11 @@
+import { getSecondaryIdealityIndex } from '~/utils/getSecondaryIdealityIndex';
 import { HeapPriorityQueue } from './HeapPriorityQueue';
 import { getIdealityIndexRange } from '~/utils/getIdealityIndexRange';
 
 export type PriorityBFSQueueItem = {
   slotsSubSlotsResourceIndex: number[][][];
   idealityIndex: number;
+  secondaryIdealityIndex: number;   // used to handle invariation
   slotIndex: number;
   subSlotIndex: number;
   resourceUsageCount: number[];
@@ -119,6 +121,7 @@ export class PriorityBFS {
       subSlotIndex: 0,
       resourceUsageCount: [],
       resourceUsedBySlot: [[]],
+      secondaryIdealityIndex: 0,
     })
   }
 
@@ -156,6 +159,7 @@ export class PriorityBFS {
         const goToNextSlot = goToNextSubSlot && subSlotIndex === this._subSlotWidth - 1;
         const nextSlotIndex = goToNextSlot ? slotIndex + 1 : slotIndex;
         const nextSubSlotIndex = goToNextSlot ? 0 : (goToNextSubSlot ? subSlotIndex + 1 : subSlotIndex);
+        const nextSecondaryIdealityIndex = getSecondaryIdealityIndex(nextSlotsSubSlotsResourceIndex, this._resourceToSubSlotIndex);
         if (goToNextSlot && nextSlotIndex !== this._slotToResourceIndex.length) {
           nextResourceUsedBySlot[nextSlotIndex] = [];
         }
@@ -167,6 +171,7 @@ export class PriorityBFS {
           subSlotIndex: nextSubSlotIndex,
           resourceUsageCount: nextResourceUsageCount,
           resourceUsedBySlot: nextResourceUsedBySlot,
+          secondaryIdealityIndex: nextSecondaryIdealityIndex,
         });
       }
       current = this._heapPriorityQueue.pop();
@@ -184,13 +189,19 @@ export class PriorityBFS {
       if (totalStepA !== totalStepB) {
         return totalStepB > totalStepA;
       }
-      return a.idealityIndex < b.idealityIndex;
+      if (a.idealityIndex !== b.idealityIndex) {
+        return a.idealityIndex > b.idealityIndex;
+      }
+      return a.secondaryIdealityIndex > b.secondaryIdealityIndex
     }
     if (hasAPassedMinimumIdealityIndex && !hasBPassedMinimumIdealityIndex) {
       return true;
     }
     if (!hasAPassedMinimumIdealityIndex && hasBPassedMinimumIdealityIndex) {
       return false;
+    }
+    if (a.secondaryIdealityIndex !== b.secondaryIdealityIndex) {
+      return a.secondaryIdealityIndex < b.secondaryIdealityIndex
     }
     return a.idealityIndex < b.idealityIndex;
   }

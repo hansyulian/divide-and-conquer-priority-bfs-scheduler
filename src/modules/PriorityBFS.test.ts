@@ -101,6 +101,7 @@ describe("PriorityBFS", () => {
       subSlotIndex: 0,
       resourceUsageCount: [],
       resourceUsedBySlot: [],
+      secondaryIdealityIndex: 0,
       ...partial,
     });
 
@@ -118,11 +119,11 @@ describe("PriorityBFS", () => {
       expect(result).toBe(true);
     });
 
-    it("returns true if both below threshold and total steps equal but A has smaller idealityIndex", () => {
+    it("returns false if both below threshold and total steps equal but A has smaller idealityIndex", () => {
       const a = makeItem({ idealityIndex: 3, slotIndex: 1, subSlotIndex: 0 });
       const b = makeItem({ idealityIndex: 4, slotIndex: 1, subSlotIndex: 0 });
       const result = PriorityBFS.comparator(a, b, idealityIndexRange, subSlotWidth);
-      expect(result).toBe(true);
+      expect(result).toBe(false);
     });
 
     it("returns false if A below and B above the minimum ideality index", () => {
@@ -187,16 +188,17 @@ describe("PriorityBFS", () => {
       // --- First Solution (already established) ---
       const result = priorityBfs.getNextSolution();
       const expected = {
-        "slotsSubSlotsResourceIndex": [
+        slotsSubSlotsResourceIndex: [
           [[0], [1], [2], [3]],
           [[4], [5], [6], [7]]
         ],
-        "idealityIndex": 8,
-        "slotIndex": 2,
-        "subSlotIndex": 0,
-        "resourceUsageCount": [1, 1, 1, 1, 1, 1, 1, 1],
+        idealityIndex: 8,
+        slotIndex: 2,
+        subSlotIndex: 0,
+        secondaryIdealityIndex: 0,
+        resourceUsageCount: [1, 1, 1, 1, 1, 1, 1, 1],
         // Correcting from 'null' to 'undefined' based on your latest information
-        "resourceUsedBySlot": [
+        resourceUsedBySlot: [
           [true, true, true, true],
           [undefined, undefined, undefined, undefined, true, true, true, true],
         ]
@@ -207,16 +209,17 @@ describe("PriorityBFS", () => {
       const result2 = priorityBfs.getNextSolution();
 
       const expected2 = {
-        "slotsSubSlotsResourceIndex": [
+        slotsSubSlotsResourceIndex: [
           [[0], [1], [2], [7]], // Slot 0 assignments: Person 0, 1, 2, 7
           [[4], [5], [6], [3]]  // Slot 1 assignments: Person 4, 5, 6, 3
         ],
-        "idealityIndex": 8,
-        "slotIndex": 2,
-        "subSlotIndex": 0,
-        "resourceUsageCount": [1, 1, 1, 1, 1, 1, 1, 1],
+        idealityIndex: 8,
+        slotIndex: 2,
+        subSlotIndex: 0,
+        secondaryIdealityIndex: 0,
+        resourceUsageCount: [1, 1, 1, 1, 1, 1, 1, 1],
         // The exact logged structure for resourceUsedBySlot
-        "resourceUsedBySlot": [
+        resourceUsedBySlot: [
           // Slot 0: People 0, 1, 2, 7 used. People 3, 4, 5, 6 available (undefined/false)
           [true, true, true, undefined, undefined, undefined, undefined, true],
           // Slot 1: People 3, 4, 5, 6 used. People 0, 1, 2, 7 available (undefined/false)
@@ -255,21 +258,22 @@ describe("PriorityBFS", () => {
       // --- First Solution (already established) ---
       const result = priorityBfs.getNextSolution();
       const expected = {
-        "slotsSubSlotsResourceIndex": [
-          [[0]],
+        slotsSubSlotsResourceIndex: [
           [[0]],
           [[1]],
+          [[0]],
           [[1]],
         ],
-        "idealityIndex": 8,
-        "slotIndex": 4,
-        "subSlotIndex": 0,
-        "resourceUsageCount": [2, 2],
+        idealityIndex: 8,
+        slotIndex: 4,
+        subSlotIndex: 0,
+        secondaryIdealityIndex: 0,
+        resourceUsageCount: [2, 2],
         // Correcting from 'null' to 'undefined' based on your latest information
-        "resourceUsedBySlot": [
-          [true],
+        resourceUsedBySlot: [
           [true],
           [undefined, true],
+          [true],
           [undefined, true],
         ]
       };
@@ -308,22 +312,23 @@ describe("PriorityBFS", () => {
       // --- First Solution (already established) ---
       const result = priorityBfs.getNextSolution();
       const expected = {
-        "slotsSubSlotsResourceIndex": [
-          [[0], [2]],
-          [[0], [2]],
-          [[1], [3]],
-          [[1], [3]],
+        slotsSubSlotsResourceIndex: [
+          [[1], [2]],
+          [[0], [3]],
+          [[1], [0]],
+          [[3], [2]],
         ],
-        "idealityIndex": 16,
-        "slotIndex": 4,
-        "subSlotIndex": 0,
-        "resourceUsageCount": [2, 2, 2, 2],
+        idealityIndex: 16,
+        slotIndex: 4,
+        subSlotIndex: 0,
+        secondaryIdealityIndex: 1,
+        resourceUsageCount: [2, 2, 2, 2],
         // Correcting from 'null' to 'undefined' based on your latest information
-        "resourceUsedBySlot": [
-          [true, undefined, true],
-          [true, undefined, true],
-          [undefined, true, undefined, true],
-          [undefined, true, undefined, true],
+        resourceUsedBySlot: [
+          [undefined, true, true],
+          [true, undefined, undefined, true],
+          [true, true],
+          [undefined, undefined, true, true],
         ]
       };
       expect(result).toEqual(expected);
@@ -365,18 +370,19 @@ describe("PriorityBFS", () => {
       expect(priorityBfs.idealityIndexRange.max).toEqual(32);
       const result = priorityBfs.getNextSolution();
       const expected = {
-        "slotsSubSlotsResourceIndex": [
+        slotsSubSlotsResourceIndex: [
           [[0], [1],],
+          [[1], [0],],
           [[0], [1],],
-          [[0], [1],],
-          [[0], [1],],
+          [[1], [0],],
         ],
-        "idealityIndex": 32,
-        "slotIndex": 4,
-        "subSlotIndex": 0,
-        "resourceUsageCount": [4, 4],
+        idealityIndex: 32,
+        secondaryIdealityIndex: 18,
+        slotIndex: 4,
+        subSlotIndex: 0,
+        resourceUsageCount: [4, 4],
         // Correcting from 'null' to 'undefined' based on your latest information
-        "resourceUsedBySlot": [
+        resourceUsedBySlot: [
           [true, true],
           [true, true],
           [true, true],
