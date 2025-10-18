@@ -59,8 +59,20 @@ export class PriorityBFS {
     this._normalizedSlotToSubSlotIndex = [];
     for (let i = 0; i < this._slotToSubSlotIndex.length; i++) {
       this._normalizedSlotToSubSlotIndex[i] = []
+      let weekCounter = 0;
       for (let j = 0; j < this._slotToSubSlotIndex[i].length; j++) {
         this._normalizedSlotToSubSlotIndex[i][j] = Math.min(this._slotToSubSlotIndex[i][j], this._slotToSubSlotToResourceIndex[i][j].length);
+        weekCounter += this._normalizedSlotToSubSlotIndex[i][j];
+      }
+      while (weekCounter > this._slotToResourceIndex[i].length) {
+        let highestIndex = 0;
+        for (let j = 0; j < this._slotToSubSlotIndex[i].length; j++) {
+          if (this._normalizedSlotToSubSlotIndex[i][j] > this._normalizedSlotToSubSlotIndex[i][highestIndex]) {
+            highestIndex = j;
+          }
+        }
+        this._normalizedSlotToSubSlotIndex[i][highestIndex]--;
+        weekCounter--;
       }
     }
 
