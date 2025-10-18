@@ -1,13 +1,12 @@
-import type { Resource } from "~/models/Resource";
-import type { Slot } from "~/models/Slot";
-import type { SubSlot } from "~/models/SubSlot";
 import { PriorityBFS } from "./PriorityBFS";
 import { splitIntersectingGroups } from "~/utils/splitIntersectingGroups";
 import { last } from "~/utils/last";
 
 export type DividedIndependentGroup = {
-  subSlotIndexes: number[];
-  resources: Resource[];
+  resourceIndex: number[];  // internal index from real to splitted
+  subSlotIndex: number[]; // internal index from real to splitted 
+  resourceMap: Record<number, number>;  // internal index from splitted to real
+  subSlotMap: Record<number, number>; // internal index from splitted to real
   priorityBFS: PriorityBFS;
   resourceToSubSlotIndex: number[][];
   slotToResourceIndex: number[][];
@@ -15,56 +14,70 @@ export type DividedIndependentGroup = {
 }
 
 export class DivideAndConquerPriorityBFS {
-  private _resources: Resource[];
-  private _slots: Slot[];
-  private _subSlots: SubSlot[];
+  private _resourceToSubSlotIndex: number[][];
+  private _slotToResourceIndex: number[][];;
+  private _slotToSubSlotIndex: number[][];
   private _solutions: number[][];
   private _dividedIndependentGroups: DividedIndependentGroup[];
 
-  constructor(resources: Resource[], slots: Slot[], subSlots: SubSlot[]) {
-    this._resources = [...resources];
-    this._slots = [...slots];
-    this._subSlots = [...subSlots];
-    this._resources.sort((a, b) => a.index - b.index);
-    this._slots.sort((a, b) => a.index - b.index);
-    this._subSlots.sort((a, b) => a.index - b.index);
+  constructor(resourceToSubSlotIndex: number[][], slotToResourceIndex: number[][], slotToSubSlotIndex: number[][]) {
+    this._resourceToSubSlotIndex = resourceToSubSlotIndex;
+    this._slotToResourceIndex = slotToResourceIndex;
+    this._slotToSubSlotIndex = slotToSubSlotIndex;
 
-    const resourceToSubSlotIndex: number[][] = resources.map((record =>
-      [...record.subSlotIndexes]
-    ));
     const splitsBySubSlots = splitIntersectingGroups(resourceToSubSlotIndex);
     this._dividedIndependentGroups = []
     for (const splitBySubSlot of splitsBySubSlots) {
-      const resourcesForGroup = this._resources.filter((record) => record.subSlotIndexes.some(subSlotIndex => splitBySubSlot.includes(subSlotIndex)));
-      const slotToResourceIndex: number[][] = [];
-      const resourceToSubSlotIndex: number[][] = [];
-      for (let i = 0; i < resourcesForGroup.length; i++) {
-        const resource = resourcesForGroup[i];
-        for (const slotIndex of resource.slotIndexes) {
-          slotToResourceIndex[slotIndex] = slotToResourceIndex[slotIndex] || [];
-          slotToResourceIndex[slotIndex].push(i);
-        }
-        resourceToSubSlotIndex[i] = [];
-        for (const subSlotIndex of resource.subSlotIndexes) {
-          resourceToSubSlotIndex[i].push(splitBySubSlot.indexOf(subSlotIndex))
+      const subSlotIndex = [];
+      const subSlotMap: Record<number, number> = {};
+      for (let i = 0; i < splitBySubSlot.length; i++) {
+        subSlotMap[splitBySubSlot[i]] = subSlotIndex.length
+        subSlotIndex.push(splitBySubSlot[i]);
+      }
+      const resourceIndex = [];
+      const resourceMap: Record<number, number> = {};
+      for (let i = 0; i < resourceToSubSlotIndex.length; i++) {
+        const resourceSubSlots = resourceToSubSlotIndex[i];
+        if (resourceSubSlots.some(subSlot => splitBySubSlot.includes(subSlot))) {
+          resourceMap[i] = resourceIndex.length
+          resourceIndex.push(i);
         }
       }
-      const slotToSubSlotIndex: number[][] = [];
-      for (let i = 0; i < this._slots.length; i++) {
-        slotToSubSlotIndex[i] = [];
-        for (let j = 0; j < splitBySubSlot.length; j++) {
-          slotToSubSlotIndex[i][j] = this._slots[i].subSlotRequirements[splitBySubSlot[j]];
+      const internalResourceToSubSlotIndex: number[][] = [];
+      const internalSlotToResourceIndex: number[][] = [];
+      const internalSlotToSubSlotIndex: number[][] = [];
+      for (let i = 0; i < slotToResourceIndex.length; i++) {
+        internalSlotToResourceIndex[i] = [];
+        internalSlotToSubSlotIndex[i] = [];
+        for (let j = 0; j < resourceIndex.length; j++) {
+          const realResourceIndex = resourceIndex[j];
+          if (slotToResourceIndex[i].includes(realResourceIndex)) {
+            internalSlotToResourceIndex[i].push(j);
+          }
+        }
+        for (let j = 0; j < subSlotIndex.length; j++) {
+          const realSubSlotIndex = subSlotIndex[j];
+          internalSlotToSubSlotIndex[i][j] = slotToSubSlotIndex[i][realSubSlotIndex];
         }
       }
-
+      for (let i = 0; i < resourceIndex.length; i++) {
+        const realResourceIndex = resourceIndex[i];
+        internalResourceToSubSlotIndex[i] = [];
+        for (let j = 0; j < resourceToSubSlotIndex[realResourceIndex].length; j++) {
+          const realSubSlotIndex = resourceToSubSlotIndex[realResourceIndex][j];
+          internalResourceToSubSlotIndex[i][j] = subSlotMap[realSubSlotIndex];
+        }
+      }
       this._dividedIndependentGroups.push({
-        subSlotIndexes: splitBySubSlot,
-        resources: resourcesForGroup,
-        slotToResourceIndex,
-        resourceToSubSlotIndex,
-        slotToSubSlotIndex,
-        priorityBFS: new PriorityBFS(resourceToSubSlotIndex, slotToResourceIndex, slotToSubSlotIndex)
-      });
+        resourceIndex,
+        subSlotIndex,
+        resourceMap,
+        subSlotMap,
+        priorityBFS: new PriorityBFS(internalResourceToSubSlotIndex, internalSlotToResourceIndex, internalSlotToSubSlotIndex),
+        resourceToSubSlotIndex: internalResourceToSubSlotIndex,
+        slotToResourceIndex: internalSlotToResourceIndex,
+        slotToSubSlotIndex: internalSlotToSubSlotIndex,
+      })
     }
     this._solutions = [[]];
     for (const dividedIndependentGroup of this._dividedIndependentGroups) {
@@ -86,12 +99,12 @@ export class DivideAndConquerPriorityBFS {
       const bfsSolutionResultMap = bfsSolution.slotsSubSlotsResourceIndex; // need to remap back, the subslot and the resource need to be remapped
       for (let slotIndex = 0; slotIndex < bfsSolutionResultMap.length; slotIndex++) {
         slotToSubSlotToResourceIndex[slotIndex] = slotToSubSlotToResourceIndex[slotIndex] || [];        // initialize the 2D array of subslot - resource list
-        for (let subSlotMappedIndex = 0; subSlotMappedIndex < dividedIndependentGroup.subSlotIndexes.length; subSlotMappedIndex++) {      // the subSlot is mapped due to the divide and conquer
-          const subSlotIndex = dividedIndependentGroup.subSlotIndexes[subSlotMappedIndex];
+        for (let subSlotMappedIndex = 0; subSlotMappedIndex < dividedIndependentGroup.subSlotIndex.length; subSlotMappedIndex++) {      // the subSlot is mapped due to the divide and conquer
+          const subSlotIndex = dividedIndependentGroup.subSlotIndex[subSlotMappedIndex];
           slotToSubSlotToResourceIndex[slotIndex][subSlotIndex] = [];   // initialize the 1D array for the resource allocation
           for (let k = 0; k < bfsSolutionResultMap[slotIndex][subSlotMappedIndex].length; k++) {
             slotToSubSlotToResourceIndex[slotIndex][subSlotIndex] = bfsSolutionResultMap[slotIndex][subSlotMappedIndex].map(
-              resourceFilteredIndex => dividedIndependentGroup.resources[resourceFilteredIndex].index // map back the resource 
+              resourceMappedIndex => dividedIndependentGroup.resourceIndex[resourceMappedIndex]
             );
           }
         }
@@ -134,40 +147,19 @@ export class DivideAndConquerPriorityBFS {
     return false;
   }
 
-  /**
-     * Gets a copy of the internal array of resources.
-     */
-  public get resources(): Resource[] {
-    return [...this._resources];
+  public get resourceToSubSlotIndex() {
+    return this._resourceToSubSlotIndex
   }
-
-  /**
-   * Gets a copy of the internal array of slots.
-   */
-  public get slots(): Slot[] {
-    return [...this._slots];
+  public get slotToSubSlotIndex() {
+    return this._slotToSubSlotIndex
   }
-
-  /**
-   * Gets a copy of the internal array of sub-slots.
-   */
-  public get subSlots(): SubSlot[] {
-    return [...this._subSlots];
+  public get slotToResourceIndex() {
+    return this._slotToResourceIndex
   }
-
-  /**
-   * Gets a copy of the internal solutions matrix (array of component solution indices).
-   */
   public get solutions(): number[][] {
-    // Returns a deep copy of the first layer, but only a shallow copy of inner arrays
-    return this._solutions.map(s => [...s]);
+    return this._solutions
   }
-
-  /**
-   * Gets the array of divided independent groups.
-   */
   public get dividedIndependentGroups(): DividedIndependentGroup[] {
-    // A shallow copy of the array of objects
-    return [...this._dividedIndependentGroups];
+    return this._dividedIndependentGroups;
   }
 }
