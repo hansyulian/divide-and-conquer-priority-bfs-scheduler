@@ -391,6 +391,64 @@ describe("PriorityBFS", () => {
       };
       expect(result).toEqual(expected);
     })
-
+    it("test case 5: 5 people, 4 week, 2 instruments, intersecting", () => {
+      // people to instrument skill
+      const resourceToSubSlotIndex = [
+        [0, 1],
+        [0, 1],
+        [0, 1],
+        [1],
+        [1]
+      ];
+      // in that week, who are available
+      const slotToResourceIndex = [
+        [0, 1, 2, 3, 4],
+        [0, 1, 2, 3, 4],
+        [0, 1, 2, 3, 4],
+        [0, 1, 2, 3, 4],
+      ];
+      // in that week, how many instrument required
+      const slotToSubSlotIndex = [
+        [1, 2],
+        [1, 2],
+        [1, 2],
+        [2, 3],
+      ];
+      const priorityBfs = new PriorityBFS(
+        resourceToSubSlotIndex,
+        slotToResourceIndex,
+        slotToSubSlotIndex
+      );
+      expect(priorityBfs.normalizedSlotToSubSlotIndex).toEqual([
+        [1, 2],
+        [1, 2],
+        [1, 2],
+        [2, 3],
+      ])
+      expect(priorityBfs.idealityIndexRange.min).toEqual(40);
+      expect(priorityBfs.idealityIndexRange.max).toEqual(50);
+      const result = priorityBfs.getNextSolution();
+      const expected = {
+        slotsSubSlotsResourceIndex: [
+          [[2], [4, 3],],
+          [[0], [1, 2],],
+          [[1], [0, 3],],
+          [[2, 0], [4, 3, 1],],
+        ],
+        idealityIndex: 40,
+        secondaryIdealityIndex: 13,
+        slotIndex: 4,
+        subSlotIndex: 0,
+        resourceUsageCount: [3, 3, 3, 3, 2],
+        // Correcting from 'null' to 'undefined' based on your latest information
+        resourceUsedBySlot: [
+          [undefined, undefined, true, true, true],
+          [true, true, true],
+          [true, true, undefined, true,],
+          [true, true, true, true, true],
+        ]
+      };
+      expect(result).toEqual(expected);
+    })
   })
 })

@@ -134,6 +134,7 @@ export class DivideAndConquerPriorityBFS {
     }
     const nextSolution = [...last(this._solutions)];
     nextSolution[highestPermutationPriority]++;
+    this._dividedIndependentGroups[highestPermutationPriority].priorityBFS.getNextSolution();
     this._solutions.push(nextSolution)
     return this.getSolution();
   }

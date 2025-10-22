@@ -17,7 +17,7 @@ export function Solution() {
   if (!solution) {
     return null;
   }
-
+  console.log(solution);
   return (
     <Stack>
       <Title order={3}>Solution</Title>

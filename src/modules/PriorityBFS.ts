@@ -78,13 +78,14 @@ export class PriorityBFS {
       }
     }
 
+
+    // 1st way, it fail 2 dimension ideality, comment out first
+    // 1st dimension: each subslot
+    // 2nd dimension: the requirement number, 1,2 etc, 2 = how many week exist that require 2 resource for that subslot aka how many weeks need 2 guitarist 
     this._idealityIndexRange = {
       min: 0,
       max: 0,
     };
-    // 1st way, it fail 2 dimension ideality, comment out first
-    // 1st dimension: each subslot
-    // 2nd dimension: the requirement number, 1,2 etc, 2 = how many week exist that require 2 resource for that subslot aka how many weeks need 2 guitarist 
     const subSlotHeatmap: number[][] = [];
     for (let i = 0; i < this._subSlotWidth; i++) {
       subSlotHeatmap[i] = [];
@@ -108,10 +109,17 @@ export class PriorityBFS {
         flattenedSubSlotHeatmap[j] += value;
       }
     }
-    for (let i = 0; i < flattenedSubSlotHeatmap.length; i++) {
-      const { min } = getIdealityIndexRange(this._resourceToSubSlotIndex.length, flattenedSubSlotHeatmap[i]);
-      this._idealityIndexRange.min += min;
+    // for (let i = 0; i < flattenedSubSlotHeatmap.length; i++) {
+    //   const { min } = getIdealityIndexRange(this._resourceToSubSlotIndex.length, flattenedSubSlotHeatmap[i]);
+    //   this._idealityIndexRange.min += min;
+    // }
+    let totalSlots = 0;
+    for (let i = 0; i < this._normalizedSlotToSubSlotIndex.length; i++) {
+      for (let j = 0; j < this._normalizedSlotToSubSlotIndex[i].length; j++) {
+        totalSlots += this._normalizedSlotToSubSlotIndex[i][j];
+      }
     }
+    this._idealityIndexRange.min = getIdealityIndexRange(this._resourceToSubSlotIndex.length, totalSlots).min;
 
     this._heapPriorityQueue = new HeapPriorityQueue<PriorityBFSQueueItem>((a, b) => PriorityBFS.comparator(a, b, this._idealityIndexRange, this._subSlotWidth));
     this._heapPriorityQueue.add({
