@@ -13,6 +13,17 @@ export type DividedIndependentGroup = {
   slotToSubSlotIndex: number[][];
 }
 
+export type SolutionIdealityIndexDetail = {
+  value: number;
+  min: number;
+  max: number;
+  breakdowns: {
+    value: number;
+    min: number;
+    max: number
+  }[]
+}
+
 export class DivideAndConquerPriorityBFS {
   private _resourceToSubSlotIndex: number[][];
   private _slotToResourceIndex: number[][];;
@@ -87,14 +98,14 @@ export class DivideAndConquerPriorityBFS {
   }
 
   public getSolution(previousIndex: number = 0): number[][][] | undefined {
-    const solution = this._solutions[this._solutions.length - 1 - previousIndex];
-    if (!solution) {
+    const solutionIndexes = this._solutions[this._solutions.length - 1 - previousIndex];
+    if (!solutionIndexes) {
       return undefined;
     }
     const slotToSubSlotToResourceIndex: number[][][] = [];
-    for (let solutionIndex = 0; solutionIndex < solution.length; solutionIndex++) {   // index of the each current solution, the one to retrieve from Priority BFS solution list
+    for (let solutionIndex = 0; solutionIndex < solutionIndexes.length; solutionIndex++) {   // index of the each current solution, the one to retrieve from Priority BFS solution list
       const dividedIndependentGroup = this._dividedIndependentGroups[solutionIndex];      // the grouping of the divide and conquered component
-      const bfsPriorityQueueSolutionIndex = solution[solutionIndex];         // real index of the solution in the bfs priority queue
+      const bfsPriorityQueueSolutionIndex = solutionIndexes[solutionIndex];         // real index of the solution in the bfs priority queue
       const bfsSolution = dividedIndependentGroup.priorityBFS.solutions[bfsPriorityQueueSolutionIndex];   // getting the solution
       const bfsSolutionResultMap = bfsSolution.slotsSubSlotsResourceIndex; // need to remap back, the subslot and the resource need to be remapped
       for (let slotIndex = 0; slotIndex < bfsSolutionResultMap.length; slotIndex++) {
@@ -162,4 +173,33 @@ export class DivideAndConquerPriorityBFS {
   public get dividedIndependentGroups(): DividedIndependentGroup[] {
     return this._dividedIndependentGroups;
   }
+
+  public getIdealityIndexDetail(previousIndex: number = 0) {
+    const solutionIndexes = this._solutions[this._solutions.length - 1 - previousIndex];
+    if (!solutionIndexes) {
+      return undefined;
+    }
+    const result: SolutionIdealityIndexDetail = {
+      value: 0,
+      min: 0,
+      max: 0,
+      breakdowns: []
+    }
+    for (const solutionIndex of solutionIndexes) {
+      const dividedIndependentGroup = this._dividedIndependentGroups[solutionIndex];      // the grouping of the divide and conquered component
+      const bfsPriorityQueueSolutionIndex = solutionIndexes[solutionIndex];         // real index of the solution in the bfs priority queue
+      const priorityBFS = dividedIndependentGroup.priorityBFS;
+      const bfsSolution = dividedIndependentGroup.priorityBFS.solutions[bfsPriorityQueueSolutionIndex];   // getting the solution
+      result.value += bfsSolution.idealityIndex;
+      result.min += priorityBFS.idealityIndexRange.min;
+      result.max += priorityBFS.idealityIndexRange.max;
+      result.breakdowns.push({
+        value: bfsSolution.idealityIndex,
+        min: priorityBFS.idealityIndexRange.min,
+        max: priorityBFS.idealityIndexRange.max,
+      });
+    }
+    return result;
+  }
+
 }

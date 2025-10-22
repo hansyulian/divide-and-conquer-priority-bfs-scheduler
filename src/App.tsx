@@ -1,11 +1,11 @@
 import "@mantine/core/styles.css";
 import { Providers } from "./config/Providers";
-import { LandingPage } from "./pages/LandingPage/LandingPage";
+import { DivideAndConquerPriorityBFSPage } from "./pages/DivideAndConquerPriorityBFSPage/DivideAndConquerPriorityBFSPage";
 
 function App() {
   return (
     <Providers>
-      <LandingPage />
+      <DivideAndConquerPriorityBFSPage />
     </Providers>
   );
 }
