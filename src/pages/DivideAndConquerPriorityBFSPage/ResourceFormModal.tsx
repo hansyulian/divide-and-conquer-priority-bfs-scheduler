@@ -13,7 +13,6 @@ export function ResourceFormModal() {
     (state) => state.resource.isFormModalVisible
   );
   const records = useAppSelector((state) => state.resource.records);
-  const subSlotLength = useAppSelector((state) => state.subSlot.records.length);
   const slotLength = useAppSelector((state) => state.slot.records.length);
   const dispatch = useAppDispatch();
   const [value, setValue] = useState("");
@@ -52,7 +51,7 @@ export function ResourceFormModal() {
         resourceActions.add({
           ...form.values,
           slotIndexes: mapLength(slotLength, (index) => index),
-          subSlotIndexes: mapLength(subSlotLength, (index) => index),
+          subSlotIndexes: [],
         })
       );
     }

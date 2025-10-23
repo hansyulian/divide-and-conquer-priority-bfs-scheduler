@@ -1,19 +1,31 @@
 /* eslint-disable react-refresh/only-export-components */
 
-import { createContext, useContext, useEffect, useMemo, useState } from "react";
-import { useAppSelector } from "~/hooks/useAppSelector";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useMemo,
+  useState,
+} from "react";
 import { DivideAndConquerPriorityBFS } from "~/modules/DivideAndConquerPriorityBFS";
+import type { Resource, Slot, SubSlot } from "~/types";
 
 interface SnapshotScheduleCalculatorContextType {
   dncPriorityBFS?: DivideAndConquerPriorityBFS;
   calculateNextSolution?: () => void;
   solution?: number[][][];
   calculatedIdealityValueIndex: number;
+  updateCalculation: (
+    slots: Slot[],
+    subSlots: SubSlot[],
+    resources: Resource[]
+  ) => void;
 }
 
 export const SnapshotScheduleCalculatorContext =
   createContext<SnapshotScheduleCalculatorContextType>({
     calculatedIdealityValueIndex: 0,
+    updateCalculation: () => {},
   });
 
 export const SnapshotScheduleCalculatorProvider = ({
@@ -24,48 +36,46 @@ export const SnapshotScheduleCalculatorProvider = ({
   const [dncPriorityBFS, setDncPriorityBFS] =
     useState<DivideAndConquerPriorityBFS>();
   const [solution, setSolution] = useState<number[][][]>();
-  const slotSnapshots = useAppSelector(
-    (state) => state.scheduler.slotSnapshots
-  );
-  const subSlotSnapshots = useAppSelector(
-    (state) => state.scheduler.subSlotSnapshots
-  );
-  const resourceSnapshots = useAppSelector(
-    (state) => state.scheduler.resourceSnapshots
-  );
 
-  useEffect(() => {
-    if (
-      slotSnapshots.length === 0 ||
-      subSlotSnapshots.length === 0 ||
-      resourceSnapshots.length === 0
-    ) {
-      return;
-    }
-    const resourceToSubSlotIndex = resourceSnapshots.map((resource) => {
-      return [...resource.subSlotIndexes];
-    });
-    const slotToSubSlotIndex = slotSnapshots.map((slot) => {
-      return [...slot.subSlotsRequirements];
-    });
-    const slotToResourceIndex: number[][] = [];
-    for (let i = 0; i < resourceSnapshots.length; i++) {
-      const resource = resourceSnapshots[i];
-      for (const slotIndex of resource.slotIndexes) {
-        if (!slotToResourceIndex[slotIndex]) {
-          slotToResourceIndex[slotIndex] = [];
-        }
-        slotToResourceIndex[slotIndex].push(i);
+  const updateCalculation = useCallback(
+    (
+      slotSnapshots: Slot[],
+      subSlotSnapshots: SubSlot[],
+      resourceSnapshots: Resource[]
+    ) => {
+      if (
+        slotSnapshots.length === 0 ||
+        subSlotSnapshots.length === 0 ||
+        resourceSnapshots.length === 0
+      ) {
+        return;
       }
-    }
-    const divideAndConquerPriorityBFS = new DivideAndConquerPriorityBFS(
-      resourceToSubSlotIndex,
-      slotToResourceIndex,
-      slotToSubSlotIndex
-    );
-    setDncPriorityBFS(divideAndConquerPriorityBFS);
-    setSolution(divideAndConquerPriorityBFS.getSolution());
-  }, [resourceSnapshots, slotSnapshots, subSlotSnapshots]);
+      const resourceToSubSlotIndex = resourceSnapshots.map((resource) => {
+        return [...resource.subSlotIndexes];
+      });
+      const slotToSubSlotIndex = slotSnapshots.map((slot) => {
+        return [...slot.subSlotsRequirements];
+      });
+      const slotToResourceIndex: number[][] = [];
+      for (let i = 0; i < resourceSnapshots.length; i++) {
+        const resource = resourceSnapshots[i];
+        for (const slotIndex of resource.slotIndexes) {
+          if (!slotToResourceIndex[slotIndex]) {
+            slotToResourceIndex[slotIndex] = [];
+          }
+          slotToResourceIndex[slotIndex].push(i);
+        }
+      }
+      const divideAndConquerPriorityBFS = new DivideAndConquerPriorityBFS(
+        resourceToSubSlotIndex,
+        slotToResourceIndex,
+        slotToSubSlotIndex
+      );
+      setDncPriorityBFS(divideAndConquerPriorityBFS);
+      setSolution(divideAndConquerPriorityBFS.getSolution());
+    },
+    []
+  );
 
   const calculateNextSolution = () => {
     const nextSolution = dncPriorityBFS?.getNextSolution();
@@ -88,6 +98,7 @@ export const SnapshotScheduleCalculatorProvider = ({
         calculateNextSolution,
         solution,
         calculatedIdealityValueIndex,
+        updateCalculation,
       }}
     >
       {children}

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { buttonPresets } from "~/config/constants";
 import { useAppDispatch } from "~/hooks/useAppDispatch";
 import { useAppSelector } from "~/hooks/useAppSelector";
+import { slotActions } from "~/redux/slotSlice";
 import { subSlotActions } from "~/redux/subSlotSlice";
 
 export function SubSlotFormModal() {
@@ -12,6 +13,7 @@ export function SubSlotFormModal() {
     (state) => state.subSlot.isFormModalVisible
   );
   const records = useAppSelector((state) => state.subSlot.records);
+  const slots = useAppSelector((state) => state.slot.records);
   const dispatch = useAppDispatch();
   const [value, setValue] = useState("");
   const isEditMode = !!selectedIndex;
@@ -50,6 +52,16 @@ export function SubSlotFormModal() {
           ...form.values,
         })
       );
+      for (let i = 0; i < slots.length; i++) {
+        dispatch(
+          slotActions.updateAt({
+            index: i,
+            value: {
+              subSlotsRequirements: [...slots[i].subSlotsRequirements, 1],
+            },
+          })
+        );
+      }
     }
     setValue("");
     close();
